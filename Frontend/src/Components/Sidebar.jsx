@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "../app.css";
 import MoreIcon from "../assets/more_icon.svg";
-import FileUpload from "../assets/file-upload.avif"
+import FileUpload from "../assets/file-upload.avif";
 
 function Sidebar({
   isSessionLoading,
@@ -13,7 +13,7 @@ function Sidebar({
   createChatSession,
   updateSessionTitle,
   deleteChatSession,
-  currentUser
+  currentUser,
 }) {
   const [openMenuID, setOpenMenuID] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
@@ -164,8 +164,13 @@ function Sidebar({
           </ul>
         )}
       </div>
-      <div className="flex flex-1 w-full h-full bg-green-700/60 border-t-4 hover:blur-xs justify-center">
-       <img src={FileUpload} alt="File Upload" className="w-40 h-40" />
+      <div className="flex flex-col flex-1 w-full h-full bg-black/40 border-t-4 items-center">
+        <img src={FileUpload} alt="File Upload" className="w-40 h-40" />
+        <p
+          className={`flex justify-center text-white transition-transform duration-300 ease-in  ${showSidebar ? "" : " -translate-x-50"}`}
+        >
+          No File Selected
+        </p>
       </div>
     </aside>
   );
