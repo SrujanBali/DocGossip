@@ -2,3 +2,5 @@
 __pycache__/
 /.vscode
 backup.sql
+
+temp_pdf_files
