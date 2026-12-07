@@ -1,6 +1,15 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from io import BytesIO
 from pypdf import PdfReader
+from app.models import DocumentChunk, db
+
+def make_response(success: bool, message: str, **kwargs) -> dict:
+    response = {
+        "success": success,
+        "message": message
+    }
+    response.update(kwargs)
+    return response
 
 def extract_text_from_pdf(file_bytes: bytes) -> str:
     reader = PdfReader(BytesIO(file_bytes))
@@ -27,22 +36,38 @@ def chunk_document_text(text: str, chunk_size: int = 1800, chunk_overlap: int = 
 
     return splitter.split_text(cleaned)
 
+def upload_document(file, chat_id):
+    try:
+        if not file or not file.filename:
+            return make_response(False, "No file provided")
+        if not file.filename.lower().endswith(".pdf"):
+            return make_response(False, "Only pdf files are supported")
 
-def doc_main():
+        file_bytes = file.read()
+        extracted_text = extract_text_from_pdf(file_bytes)
+        if not extracted_text:
+            return make_response(False, "No text found in the PDF")
+        
+        chunks = chunk_document_text(extracted_text)
+        if not chunks:
+            return make_response(False, "Could not split the document into chunks")
 
-    document = r"C:\Users\Srujan Bali\Documents\Srujan\Programming\WebDev\DocGossip\Backend\app\temp_pdf_files\Professional Ethics.pdf"
+        DocumentChunk.query.filter_by(chat_id = chat_id).delete()
 
-    with open(document, "rb") as f:
-        file_bytes = f.read()
+        chunk_rows = [
+            DocumentChunk(
+                chat_id=chat_id,
+                chunk_index=idx,
+                text=chunk_text
+            )
+            for idx, chunk_text in enumerate(chunks)
+        ]
 
-    extracted_text = extract_text_from_pdf(file_bytes=file_bytes)
-    splitted_text = chunk_document_text(extracted_text)
+        db.session.add_all(chunk_rows)
+        db.session.commit()
 
-    with open(r"C:\Users\Srujan Bali\Documents\Srujan\Programming\WebDev\DocGossip\Backend\app\temp_pdf_files\splitted_text.txt", "w", encoding="utf-8") as  f:
-        for idx, chunk in enumerate(splitted_text, start=1):
-            f.write(f"--- CHUNK {idx} (len={len(chunk)}) ---\n")
-            f.write(chunk)
-            f.write("\n\n")
-
-if __name__ == "__main__":
-    doc_main()
+        return make_response(True, "Successfully saved the chunks into database", chat_id= chat_id, total_chunks = len(chunk_rows))
+    
+    except Exception as e:
+        db.session.rollback()
+        return make_response(False, f"Failed to save chunks to database : {e}")

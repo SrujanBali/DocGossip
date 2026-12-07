@@ -43,11 +43,13 @@ def create_app():
     from app.routes.chat_session_routes import session_bp
     from app.routes.llm_routes import local_llm_bp
     from app.routes.auth_routes import auth_bp
+    from app.routes.doc_routes import upload_doc_bp
 
     app.register_blueprint(messages_bp, url_prefix="/api/messages")
     app.register_blueprint(session_bp, url_prefix="/api/sessions")
     app.register_blueprint(local_llm_bp, url_prefix="/api/local_llm")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(upload_doc_bp, url_prefix="/api/doc_upload")
 
     return app
 

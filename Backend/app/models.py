@@ -28,7 +28,7 @@ class Chat_Session(db.Model):
     id = db.Column(db.Integer, primary_key = True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     title = db.Column(db.String(255), default="New Chat")
-    summary = db.Column(db.Text, nullalbe=True)
+    summary = db.Column(db.Text, nullable=True)
     last_summarized_msg_id = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.current_timestamp())
     updated_at = db.Column(
@@ -63,4 +63,20 @@ class Message(db.Model):
             "chat_id": self.chat_id,
             "text_body": self.text_body,
             "is_ai": self.is_ai
+        }
+
+class DocumentChunk(db.Model):
+    __tablename__ = "document_chunks"
+
+    id = db.Column(db.Integer, primary_key=True)
+    chat_id = db.Column(db.Integer, db.ForeignKey("chat_sessions.id"), nullable=False, index=True)
+    text = db.Column(db.Text, nullable=False)
+    chunk_index = db.Column(db.Integer, nullable=False)
+
+    def to_dict(self):
+        return{
+            "id": self.id,
+            "chat_id": self.chat_id,
+            "text": self.text,
+            "chunk_index": self.chunk_index
         }
