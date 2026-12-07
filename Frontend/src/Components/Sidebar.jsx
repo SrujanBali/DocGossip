@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import "../app.css";
 import MoreIcon from "../assets/more_icon.svg";
 import FileUpload from "../assets/file-upload.avif";
+import { useDocStore } from "../stores/useDocStore.js";
 
 function Sidebar({
   isSessionLoading,
@@ -18,6 +19,23 @@ function Sidebar({
   const [openMenuID, setOpenMenuID] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
   const [renamingTitle, setRenamingTitle] = useState("");
+
+  const [sessionFiles, setSessionFiles] = useState({});
+
+  const uploadFile = useDocStore((state) => state.uploadFile);
+  const isUploading = useDocStore((state) => state.isUploading);
+
+  const activeFileName = currentSessionID
+    ? sessionFiles[currentSessionID]
+    : null;
+
+  const fileInputRef = useRef(null)
+  const canUpload = Boolean(currentSessionID) && !isUploading
+
+  const handleImageClick = () => {
+    if (!canUpload) return
+    fileInputRef.current?.click()
+  }
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -55,6 +73,26 @@ function Sidebar({
     }
     updateSessionTitle(renamingSession.id, renamingTitle);
     setRenamingSession(null);
+  };
+
+  const handleSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!currentSessionID) {
+      alert("Select or create a conversation first before uploading a file");
+      e.target.value = "";
+      return;
+    }
+
+    const result = await uploadFile(file, currentSessionID);
+
+    if (result?.success) {
+      setSessionFiles((prev) => ({
+        ...prev, [currentSessionID]: file.name,
+      }))
+    }
+    e.target.value = ""
   };
 
   return (
@@ -165,11 +203,36 @@ function Sidebar({
         )}
       </div>
       <div className="flex flex-col flex-1 w-full h-full bg-black/40 border-t-4 items-center">
-        <img src={FileUpload} alt="File Upload" className="w-40 h-40" />
+        <img
+          src={FileUpload}
+          alt="Upload PDF document"
+          onClick={handleImageClick}
+          className={`w-40 h-40 object-contain transition-transform ${
+            canUpload
+              ? "cursor-pointer"
+              : "opacity-50 cursor-not-allowed"
+          }`}
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          name="upload_file"
+          id="upload_file"
+          accept=".pdf, application/pdf"
+          disabled={!canUpload}
+          onChange={handleSelect}
+          className="hidden"
+        />
         <p
           className={`flex justify-center text-white transition-transform duration-300 ease-in  ${showSidebar ? "" : " -translate-x-50"}`}
         >
-          No File Selected
+          {!currentSessionID
+            ? "Select a conversation to attach a PDF"
+            : isUploading
+              ? `Uploading to session #${currentSessionID}...`
+              : activeFileName
+                ? `Session #${currentSessionID}: ${activeFileName}`
+                : "No File Selected"}
         </p>
       </div>
     </aside>
