@@ -2,6 +2,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from io import BytesIO
 from pypdf import PdfReader
 from app.models import DocumentChunk, db
+from app.clients import local_client
 
 def make_response(success: bool, message: str, **kwargs) -> dict:
     response = {
@@ -36,7 +37,22 @@ def chunk_document_text(text: str, chunk_size: int = 1800, chunk_overlap: int = 
 
     return splitter.split_text(cleaned)
 
+
+def embed_text(texts: list[str], is_query: bool = False) -> list[list[float]]:
+    prefix = "search_query: " if is_query else "search_document: "
+    prefixed_inputs = [f'{prefix}{t}' for t in texts]
+
+    response = local_client.embeddings.create(
+        model="nomic-embed-text",
+        input=prefixed_inputs
+    )
+
+    return [item.embedding for item in response.data]
+
+
 def upload_document(file, chat_id):
+    BATCH_SIZE = 32
+    vectors: list[list[float]] = []
     try:
         if not file or not file.filename:
             return make_response(False, "No file provided")
@@ -52,16 +68,29 @@ def upload_document(file, chat_id):
         if not chunks:
             return make_response(False, "Could not split the document into chunks")
 
+        try:
+            for i in range(0, len(chunks), BATCH_SIZE):
+                batch = chunks[i : i + BATCH_SIZE]
+                vectors.extend(embed_text(batch, is_query=False))
+        except Exception as e:
+            return make_response(False, f"Error while embedding text: {e}")
+
+        
+        if len(vectors) != len(chunks):
+            return make_response(False, "Vectors not equal to Chunks")
+
         DocumentChunk.query.filter_by(chat_id = chat_id).delete()
 
         chunk_rows = [
             DocumentChunk(
                 chat_id=chat_id,
                 chunk_index=idx,
-                text=chunk_text
+                text=chunk_text,
+                embedding=vector
             )
-            for idx, chunk_text in enumerate(chunks)
+            for idx, (chunk_text, vector) in enumerate(zip(chunks, vectors))
         ]
+
 
         db.session.add_all(chunk_rows)
         db.session.commit()

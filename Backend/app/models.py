@@ -72,6 +72,7 @@ class DocumentChunk(db.Model):
     chat_id = db.Column(db.Integer, db.ForeignKey("chat_sessions.id"), nullable=False, index=True)
     text = db.Column(db.Text, nullable=False)
     chunk_index = db.Column(db.Integer, nullable=False)
+    embedding = db.Column(db.JSON, nullable=False)
 
     def to_dict(self):
         return{

@@ -1,11 +1,7 @@
-from openai import OpenAI
 from app import db
 from app.models import Message, Chat_Session
+from app.clients import local_client
 
-local_client = OpenAI(
-    base_url="http://host.docker.internal:11434/v1",
-    api_key="ollama"
-)
 
 SUMMARY_TRIGGER_COUNT = 20
 
@@ -62,9 +58,11 @@ def update_rolling_summary(chat):
         temperature=0.3
     )
 
-    chat.summary = res.choices[0].message.content.strip()
-    chat.last_summarized_msg_id = to_summarize[-1].id
-    db.session.commit()
+    summary_text = (res.choices[0].message.content or "").strip()
+    if summary_text:
+        chat.summary = summary_text
+        chat.last_summarized_msg_id = to_summarize[-1].id
+        db.session.commit()
 
 def get_local_llm_response(chat_id, text_body):
     chat = db.session.get(Chat_Session, chat_id)
@@ -100,7 +98,14 @@ def get_local_llm_response(chat_id, text_body):
             messages=messages,
             temperature=0.5
         )
-        llm_text = response.choices[0].message.content
+
+        llm_text = (response.choices[0].message.content or "").strip()
+        if not llm_text:
+            return make_response(
+            False,
+            "Local LLM returned an empty response",
+            error_detail="Sorry! Couldn't get a valid response from the Local LLM.",
+    )
 
         llm_message = Message(
             chat_id = chat_id,
@@ -122,11 +127,11 @@ def get_local_llm_response(chat_id, text_body):
             db.session.rollback()
             print(f"Rolling summary update skipped: {e}")
 
-        return make_response(True, "Reponse created and saved", llm_message = llm_message.to_dict(), user_message = user_message.to_dict())
+        return make_response(True, "Response created and saved", llm_message = llm_message.to_dict(), user_message = user_message.to_dict())
 
     except Exception as e:
         db.session.rollback()
-        return make_response(False, f"Error while connecting or fetching resposne from local LLM : {e}", error_detail="Sorry! Couldn't reach the Local LLM. Check if Ollama is running and is configured correctly.")
+        return make_response(False, f"Error while connecting or fetching response from local LLM : {e}", error_detail="Sorry! Couldn't reach the Local LLM. Check if Ollama is running and is configured correctly.")
 
 
 # if __name__ == "__main__":
