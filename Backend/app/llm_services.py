@@ -1,6 +1,8 @@
 from app import db
 from app.models import Message, Chat_Session
 from app.clients import local_client
+from app.doc_services import embed_text
+from app.cosine_relevancy_math import relevant_chunks
 
 
 SUMMARY_TRIGGER_COUNT = 20
@@ -69,15 +71,38 @@ def get_local_llm_response(chat_id, text_body):
     if not chat:
         return make_response(False, "Couldn't find the chat session")
 
+    query_text = (text_body or "").strip()
+    if not query_text:
+        return make_response(False, "Message cannot be empty")
+    
     user_message = Message(
         chat_id = chat_id,
         text_body = text_body,
         is_ai = False
     )
+
+
     try:
+        user_msg_embed = embed_text([query_text], is_query=True)[0] if query_text else None
+        most_relevant_chunks = (relevant_chunks(chat_id=chat_id, query_embedding=user_msg_embed) if user_msg_embed else [])
+
         system_content = SYSTEM_PROMPT
         if chat.summary: 
             system_content += f"\n\nConversation Memory Summary:\n{chat.summary}"
+
+        if most_relevant_chunks:
+            context_parts = []
+            for idx, chunk in enumerate(most_relevant_chunks, start=1):
+                chunk_text = chunk.text if hasattr(chunk, "text") else chunk["text"]
+                chunk_idx = getattr(chunk, "chunk_index", idx)
+                context_parts.append(f"[Chunk {chunk_idx}] \n{chunk_text}")
+
+            context_block = "\n\n---\n\n".join(context_parts)
+            system_content += (
+                "\n\nRelevant Document Context (use this to answer when applicable; "
+                "if the answer isn't in the context, say so clearly):\n"
+                f"{context_block}"
+            )
 
         recent_messages = (
             Message.query.filter(Message.chat_id == chat_id, Message.id > (chat.last_summarized_msg_id or 0)).order_by(Message.id.asc()).all()
