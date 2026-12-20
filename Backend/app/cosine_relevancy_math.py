@@ -26,11 +26,9 @@ def relevant_chunks(
         top_k: int = 5,
         min_score: float | None = None
 ) -> list[DocumentChunk]:
-    chunks = [
-        DocumentChunk.query.filter_by(chat_id == chat_id)
-        .orderby(DocumentChunk.chunk_index.asc())
-        .all()
-    ]
+    chunks = (
+        DocumentChunk.query.filter_by(chat_id=chat_id).order_by(DocumentChunk.chunk_index.asc()).all()
+    )
     if not chunks:
         return []
 
@@ -39,7 +37,7 @@ def relevant_chunks(
         if not isinstance(chunk.embedding, list):
             continue
         score = cosine_similarity(query_embedding, chunk.embedding)
-        if min_score is not None and score > min_score:
+        if min_score is not None and score < min_score:
             continue
         scored.append((score, chunk))
 

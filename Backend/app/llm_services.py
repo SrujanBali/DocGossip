@@ -3,6 +3,7 @@ from app.models import Message, Chat_Session
 from app.clients import local_client
 from app.doc_services import embed_text
 from app.cosine_relevancy_math import relevant_chunks
+import traceback
 
 
 SUMMARY_TRIGGER_COUNT = 20
@@ -156,7 +157,8 @@ def get_local_llm_response(chat_id, text_body):
 
     except Exception as e:
         db.session.rollback()
-        return make_response(False, f"Error while connecting or fetching response from local LLM : {e}", error_detail="Sorry! Couldn't reach the Local LLM. Check if Ollama is running and is configured correctly.")
+        traceback.print_exc()
+        return make_response(False, f"Error while connecting or fetching response from local LLM : {e}", error_detail=traceback.print_exc())
 
 
 # if __name__ == "__main__":
