@@ -100,7 +100,7 @@ def get_local_llm_response(chat_id, text_body):
 
             context_block = "\n\n---\n\n".join(context_parts)
             system_content += (
-                "\n\nRelevant Document Context (use this to answer when applicable; "
+                "\n\n This is a snippet from the document uploaded by the user. Relevant Document Context (use this to answer when applicable; "
                 "if the answer isn't in the context, say so clearly):\n"
                 f"{context_block}"
             )

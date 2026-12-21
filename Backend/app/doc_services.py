@@ -1,7 +1,7 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from io import BytesIO
 from pypdf import PdfReader
-from app.models import DocumentChunk, db
+from app.models import DocumentChunk, Chat_Session ,db
 from app.clients import local_client
 
 def make_response(success: bool, message: str, **kwargs) -> dict:
@@ -50,7 +50,10 @@ def embed_text(texts: list[str], is_query: bool = False) -> list[list[float]]:
     return [item.embedding for item in response.data]
 
 
-def upload_document(file, chat_id):
+def upload_document(file, chat_id, file_name):
+    if not file_name or  file_name.strip() == "":
+        return make_response(False, "Invalid filename or No filename given")
+    
     BATCH_SIZE = 32
     vectors: list[list[float]] = []
     try:
@@ -58,6 +61,10 @@ def upload_document(file, chat_id):
             return make_response(False, "No file provided")
         if not file.filename.lower().endswith(".pdf"):
             return make_response(False, "Only pdf files are supported")
+
+        chat = Chat_Session.query.filter_by(id=chat_id).first()
+        if not chat:
+            return make_response(False, "Chat not found for document upload")
 
         file_bytes = file.read()
         extracted_text = extract_text_from_pdf(file_bytes)
@@ -79,7 +86,7 @@ def upload_document(file, chat_id):
         if len(vectors) != len(chunks):
             return make_response(False, "Vectors not equal to Chunks")
 
-        DocumentChunk.query.filter_by(chat_id = chat_id).delete()
+        DocumentChunk.query.filter_by(chat_id = chat_id).delete(synchronize_session=False)
 
         chunk_rows = [
             DocumentChunk(
@@ -91,9 +98,11 @@ def upload_document(file, chat_id):
             for idx, (chunk_text, vector) in enumerate(zip(chunks, vectors))
         ]
 
+        chat.document = file_name.strip()
 
         db.session.add_all(chunk_rows)
         db.session.commit()
+
 
         return make_response(True, "Successfully saved the chunks into database", chat_id= chat_id, total_chunks = len(chunk_rows))
     

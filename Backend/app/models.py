@@ -28,6 +28,7 @@ class Chat_Session(db.Model):
     id = db.Column(db.Integer, primary_key = True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     title = db.Column(db.String(255), default="New Chat")
+    document = db.Column(db.String(255))
     summary = db.Column(db.Text, nullable=True)
     last_summarized_msg_id = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.current_timestamp())
@@ -45,6 +46,7 @@ class Chat_Session(db.Model):
             "id": self.id,
             "user_id": self.user_id,
             "title": self.title,
+            "document": self.document,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None
         }
