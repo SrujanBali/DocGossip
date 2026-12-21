@@ -13,6 +13,7 @@ export const useDocStore = create((set) => ({
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("file_name", file.name)
 
       const res = await api.post(`/api/doc_upload/${chatID}`, formData);
       const payload = res.data;

@@ -16,9 +16,12 @@ function Sidebar({
   deleteChatSession,
   currentUser,
 }) {
+  console.log(chatSessions);
   const [openMenuID, setOpenMenuID] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
   const [renamingTitle, setRenamingTitle] = useState("");
+
+  const [documentName, setDocumentName] = useState("");
 
   const [sessionFiles, setSessionFiles] = useState({});
 
@@ -29,13 +32,13 @@ function Sidebar({
     ? sessionFiles[currentSessionID]
     : null;
 
-  const fileInputRef = useRef(null)
-  const canUpload = Boolean(currentSessionID) && !isUploading
+  const fileInputRef = useRef(null);
+  const canUpload = Boolean(currentSessionID) && !isUploading;
 
   const handleImageClick = () => {
-    if (!canUpload) return
-    fileInputRef.current?.click()
-  }
+    if (!canUpload) return;
+    fileInputRef.current?.click();
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -52,6 +55,7 @@ function Sidebar({
   const handleSessionClick = (session) => {
     fetchMessages(session.id);
     setCurrentSessionID(session.id);
+    setDocumentName(session?.document);
     setOpenMenuID(null);
   };
 
@@ -89,10 +93,11 @@ function Sidebar({
 
     if (result?.success) {
       setSessionFiles((prev) => ({
-        ...prev, [currentSessionID]: file.name,
-      }))
+        ...prev,
+        [currentSessionID]: file.name,
+      }));
     }
-    e.target.value = ""
+    e.target.value = "";
   };
 
   return (
@@ -208,9 +213,7 @@ function Sidebar({
           alt="Upload PDF document"
           onClick={handleImageClick}
           className={`w-40 h-40 object-contain transition-transform ${
-            canUpload
-              ? "cursor-pointer"
-              : "opacity-50 cursor-not-allowed"
+            canUpload ? "cursor-pointer" : "opacity-50 cursor-not-allowed"
           }`}
         />
         <input
@@ -231,8 +234,10 @@ function Sidebar({
             : isUploading
               ? `Uploading to session #${currentSessionID}...`
               : activeFileName
-                ? `Session #${currentSessionID}: ${activeFileName}`
-                : "No File Selected"}
+                ? `${activeFileName}`
+                : documentName
+                  ? `${documentName}`
+                  : "No file selected"}
         </p>
       </div>
     </aside>
