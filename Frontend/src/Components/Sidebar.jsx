@@ -16,7 +16,6 @@ function Sidebar({
   deleteChatSession,
   currentUser,
 }) {
-  console.log(chatSessions);
   const [openMenuID, setOpenMenuID] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
   const [renamingTitle, setRenamingTitle] = useState("");

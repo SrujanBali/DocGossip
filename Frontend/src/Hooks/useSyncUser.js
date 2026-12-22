@@ -1,13 +1,23 @@
 import { useEffect, useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
+import { useChatStore } from "../stores/useChatStore";
 import axios from "axios";
 
 const base_URL = import.meta.env.VITE_BASE_URL;
 
 function useSyncUser() {
-  const { isAuthenticated, user, getAccessTokenSilently, isLoading: authLoading } = useAuth0();
+  const {
+    isAuthenticated,
+    user,
+    getAccessTokenSilently,
+    isLoading: authLoading,
+    loginWithRedirect,
+  } = useAuth0();
   const [currentUser, setCurrentUser] = useState(null);
   const [userLoading, setUserLoading] = useState(true);
+  const [authError, setAuthError] = useState(null);
+
+  const { fetchChatSessions } = useChatStore();
 
   useEffect(() => {
     if (authLoading) return;
@@ -25,12 +35,24 @@ function useSyncUser() {
               },
             },
           );
-          console.log("Full Axios Response:", res);
-          console.log("Response Data:", res.data);
-          console.log("User Data", res.data.user)
+          // console.log("Full Axios Response:", res);
+          // console.log("Response Data:", res.data);
+          // console.log("User Data", res.data.user);
           setCurrentUser(res.data.user);
+          await fetchChatSession();
         } catch (error) {
-          console.error("Failed to sync user to flask", error);
+          setCurrentUser(null);
+          setAuthError(error);
+          console.log(authError);
+          const isMIssingSession =
+            error?.error == "login_required" ||
+            error?.error == "invalid_grant" ||
+            error?.message?.includes("Missing Refresh Token");
+
+          if (isMIssingSession) {
+            alert("Your Sesssion has expired. Please login again");
+            loginWithRedirect();
+          }
         } finally {
           setUserLoading(false);
         }
