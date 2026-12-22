@@ -1,6 +1,6 @@
 from app import db
 from app.models import Message, Chat_Session
-from app.clients import local_client
+from app.clients import local_client, cloud_client
 from app.doc_services import embed_text
 from app.cosine_relevancy_math import relevant_chunks
 import traceback
@@ -52,8 +52,8 @@ def update_rolling_summary(chat):
 
     prompt = build_summary_prompt(chat.summary, transcript)
 
-    res = local_client.chat.completions.create(
-        model="llama3.2",
+    res = cloud_client.chat.completions.create(
+        model="gemini-helium",
         messages=[
             {"role": "system", "content": "You summarize chat histories accurately and concisely"},
             {"role": "user", "content": prompt}
@@ -119,8 +119,8 @@ def get_local_llm_response(chat_id, text_body):
 
         messages.append({"role": "user", "content": text_body})
 
-        response = local_client.chat.completions.create(
-            model="llama3.2",
+        response = cloud_client.chat.completions.create(
+            model="gemini-helium",
             messages=messages,
             temperature=0.5
         )

@@ -2,7 +2,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from io import BytesIO
 from pypdf import PdfReader
 from app.models import DocumentChunk, Chat_Session ,db
-from app.clients import local_client
+from app.clients import local_client, cloud_client
 
 def make_response(success: bool, message: str, **kwargs) -> dict:
     response = {
