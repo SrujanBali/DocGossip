@@ -117,7 +117,7 @@ function Sidebar({
           </h5>
           <button
             className="cursor-pointer"
-            onClick={() => createChatSession(currentUser.id)}
+            onClick={() => createChatSession(currentUser?.id)}
           >
             ➕
           </button>
