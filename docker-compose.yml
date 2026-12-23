@@ -1,15 +1,16 @@
 services:
-  db_mysql:
-    image: mysql:8.0
-    container_name: docgossip_mysql
+  db_postgres:
+    image: postgres:18
+    container_name: docgossip_postgres
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DATABASE: ${DB_NAME}
     ports:
-      - "3307:3306"
+      - "5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql
 
   backend:
     build: ./Backend
@@ -18,11 +19,11 @@ services:
     ports:
       - "${PORT:-5000}:5000"
     environment:
-      - MYSQL_URI=mysql+pymysql://root:${DB_PASSWORD}@db_mysql:3306/${DB_NAME}
+      - POSTGRES_CONNECTION_STRING=postgresql+psycopg2://postgres:${DB_PASSWORD}@db_postgres:5432/${DB_NAME}
       - OLLAMA_HOST=http://host.docker.internal:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - db_mysql
+      - db_postgres
 volumes:
-  mysql_data:
+  postgres_data:
