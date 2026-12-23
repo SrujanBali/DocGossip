@@ -16,7 +16,7 @@ def create_app():
     CORS(app, resources={r"/api/*": {"origins": "http://localhost:5173"}})
 
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("MY_SQL_CONNECTION_STRING")
+    app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("POSTGRES_CONNECTION_STRING")
 
     db.init_app(app)
 
