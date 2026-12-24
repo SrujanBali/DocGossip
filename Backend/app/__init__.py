@@ -10,6 +10,12 @@ load_dotenv()
 
 db = SQLAlchemy()
 
+DEMO_EMAIL= os.getenv("DEMO_USER_EMAIL", "  demo@docgossip.com")
+ALLOW_CLOUD_UPLOADS = os.getenv("ALLOW_CLOUD_UPLOADS", "false").lower() == "true"
+
+def is_demo_user(user):
+    return user.email.lower() == DEMO_EMAIL.lower()
+
 def create_app():
     app = Flask(__name__)
 

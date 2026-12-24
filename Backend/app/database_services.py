@@ -153,7 +153,7 @@ def update_chat_session(id, title, userID):
         return make_response(False, f"No chat session with the id {id} found in the database")
 
 def delete_chat_session(id, userID):
-    chat_session = Chat_Session.query.filter_by(id=id, userID=userID)
+    chat_session = Chat_Session.query.filter_by(id=id, user_id=userID).first()
     if chat_session:
         try:
             db.session.delete(chat_session)

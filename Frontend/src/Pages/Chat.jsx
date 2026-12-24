@@ -7,6 +7,7 @@ import { useChatStore } from "../stores/useChatStore.js";
 
 function Chat({ currentUser }) {
   const [showSidebar, setShowSidebar] = useState(true);
+  const [llmMode, setLlmMode] = useState("Cloud");
   const {
     messages,
     isSessionLoading,
@@ -45,6 +46,8 @@ function Chat({ currentUser }) {
           updateSessionTitle={updateSessionTitle}
           deleteChatSession={deleteChatSession}
           currentUser={currentUser}
+          llmMode={llmMode}
+          setLlmMode={setLlmMode}
         />
         <ChatScreen
           isMessagesLoading={isMessagesLoading}

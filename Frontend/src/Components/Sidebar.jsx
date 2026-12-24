@@ -3,6 +3,7 @@ import "../app.css";
 import MoreIcon from "../assets/more_icon.svg";
 import FileUpload from "../assets/file-upload.avif";
 import { useDocStore } from "../stores/useDocStore.js";
+import { useAuth0 } from "@auth0/auth0-react";
 
 function Sidebar({
   isSessionLoading,
@@ -15,10 +16,17 @@ function Sidebar({
   updateSessionTitle,
   deleteChatSession,
   currentUser,
+  llmMode,
+  setLlmMode
 }) {
+  const {user} = useAuth0()
+
   const [openMenuID, setOpenMenuID] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
   const [renamingTitle, setRenamingTitle] = useState("");
+
+  const isDemoUser = (user?.email.toLowerCase() || "").toLowerCase() === "demo@docgossip.com"
+  const nextMode = llmMode === "Local" ? "Cloud" : "Local"
 
   const [documentName, setDocumentName] = useState("");
 
@@ -71,7 +79,7 @@ function Sidebar({
 
   const handleRenameSubmit = () => {
     if (renamingTitle.trim() === "") {
-      alert("Give your conversation a name!");
+      alert("Give your conversation a name");
       return;
     }
     updateSessionTitle(renamingSession.id, renamingTitle);
@@ -79,6 +87,11 @@ function Sidebar({
   };
 
   const handleSelect = async (e) => {
+    if (isDemoUser) {
+      alert("Demo users cannot upload wihtout a valid Local or Cloud LLM configured. Please refer the PDF provided in the Demo Chat")
+      return;
+    }
+
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -88,7 +101,7 @@ function Sidebar({
       return;
     }
 
-    const result = await uploadFile(file, currentSessionID);
+    const result = await uploadFile(file, currentSessionID, llmMode);
 
     if (result?.success) {
       setSessionFiles((prev) => ({
@@ -98,6 +111,14 @@ function Sidebar({
     }
     e.target.value = "";
   };
+
+  const handleLLMSelect = (mode) => {
+    if (isDemoUser) {
+      alert("Demo Users don't have access to Local LLM")
+      return;
+    }
+    setLlmMode(mode);
+  }
 
   return (
     <aside
@@ -109,6 +130,9 @@ function Sidebar({
     >
       <div className="flex flex-col w-full h-[70%] text-zinc-200 p-2 ">
         {/* <button className="cursor-pointer bg-black/30" onClick={() => setCurrentSessionID(null)} >Clear Current Session</button> */}
+        <button type="button" onClick={() => handleLLMSelect(nextMode)} className="border-2 bg-black/25">
+          Mode: {llmMode}
+        </button>
         <div className="flex w-full bg-black/30 justify-between items-center my-4 p-1">
           <h5
             className={`flex justify-center text-md transition-transform duration-300 ease-in  ${showSidebar ? "" : " -translate-x-50"}`}

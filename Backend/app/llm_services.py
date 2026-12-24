@@ -5,7 +5,6 @@ from app.doc_services import embed_text
 from app.cosine_relevancy_math import relevant_chunks
 import traceback
 
-
 SUMMARY_TRIGGER_COUNT = 20
 
 KEEP_RECENT_COUNT = 10

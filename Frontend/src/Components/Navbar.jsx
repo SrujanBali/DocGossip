@@ -62,7 +62,7 @@ function Navbar({ showSidebar, toggleSidebar }) {
                 </span>
               </div>
               <button
-                className="flex h-full justify-center items-center"
+                className="flex h-full justify-center items-center m-1 p-1 hover:scale-105 cursor-pointer"
                 onClick={() =>
                   logout({ logoutParams: { returnTo: window.location.origin } })
                 }
