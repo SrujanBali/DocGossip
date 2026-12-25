@@ -1,4 +1,4 @@
-from app.models import Users, Chat_Session, Message
+from app.models import Users, Chat_Session, Message, DocumentChunk
 from app import db
 
 def make_response(success: bool, message: str, **kwargs) -> dict:
@@ -165,3 +165,5 @@ def delete_chat_session(id, userID):
         
     else:
         return make_response(False, f"No chat session with the id {id} found in the database")
+
+

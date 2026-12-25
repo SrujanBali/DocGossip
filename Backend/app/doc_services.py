@@ -109,3 +109,22 @@ def upload_document(file, chat_id, file_name):
     except Exception as e:
         db.session.rollback()
         return make_response(False, f"Failed to save chunks to database : {e}")
+
+
+def delete_document_chunks(chatID):
+    chat_session = Chat_Session.query.filter_by(id = chatID).first()
+    if not chat_session:
+        return make_response(False, f"No chat session with the chat id {chatID} found.")
+    
+    document_chunks = DocumentChunk.query.filter_by(chat_id = chatID)
+    if not document_chunks.first():
+        return make_response(False, f"No document found for the chat id : {chatID}")
+    
+    try:
+        deleted_count = document_chunks.delete(synchronize_session=False)
+        chat_session.document = None
+        db.session.commit()
+        return make_response(True, "Document Deleted successfully from the database", deleted_chunks=deleted_count)
+    except Exception as e:
+        db.session.rollback()
+        return make_response(False, f"Error occured while deleting document of chat id : {chatID}: {e}")
