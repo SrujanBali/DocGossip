@@ -6,7 +6,7 @@ export const useDocStore = create((set) => ({
   uploadError: null,
   totalChunks: 0,
 
-  uploadFile: async (file, chatID, llm_mode) => {
+  uploadFile: async (file, chatID, llm_mode, user_email) => {
     set({ isUploading: true, uploadError: null });
     console.log(file)
 
@@ -15,6 +15,7 @@ export const useDocStore = create((set) => ({
       formData.append("file", file);
       formData.append("file_name", file.name)
       formData.append("llm_mode", llm_mode)
+      formData.append("user_email", user_email)
 
       const res = await api.post(`/api/doc_upload/${chatID}`, formData);
       const payload = res.data;
@@ -35,4 +36,12 @@ export const useDocStore = create((set) => ({
       return { success: false, message };
     }
   },
+
+  deleteFile: async (chatID, user_email) => {
+    const res = await api.delete(`/api/doc_upload/${chatID}`, {
+      data: {user_email: user_email},
+      headers: { "Content-Type": "application/json"}
+    })
+    
+  }
 }));

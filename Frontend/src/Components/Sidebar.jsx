@@ -17,22 +17,25 @@ function Sidebar({
   deleteChatSession,
   currentUser,
   llmMode,
-  setLlmMode
+  setLlmMode,
 }) {
-  const {user} = useAuth0()
+  const { user } = useAuth0();
 
   const [openMenuID, setOpenMenuID] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
   const [renamingTitle, setRenamingTitle] = useState("");
 
-  const isDemoUser = (user?.email.toLowerCase() || "").toLowerCase() === "demo@docgossip.com"
-  const nextMode = llmMode === "Local" ? "Cloud" : "Local"
+  const isDemoUser =
+    (user?.email.toLowerCase() || "").toLowerCase() === "demo@docgossip.com";
+  const nextMode = llmMode === "local" ? "cloud" : "local";
+  const toDisplayMode = (mode) => (mode === "local" ? "Local" : "Cloud");
 
   const [documentName, setDocumentName] = useState("");
 
   const [sessionFiles, setSessionFiles] = useState({});
 
   const uploadFile = useDocStore((state) => state.uploadFile);
+  const deleteFile = useDocStore((state) => state.deleteFile);
   const isUploading = useDocStore((state) => state.isUploading);
 
   const activeFileName = currentSessionID
@@ -86,14 +89,28 @@ function Sidebar({
     setRenamingSession(null);
   };
 
-  const handleSelect = async (e) => {
-    if (isDemoUser) {
-      alert("Demo users cannot upload wihtout a valid Local or Cloud LLM configured. Please refer the PDF provided in the Demo Chat")
-      return;
+  const handleDocumentDelete = async () => {
+    if (!currentSessionID) return;
+    const res = await deleteFile(currentSessionID);
+    if (res?.success) {
+      activeFileName=null
+      setDocumentName=""
+    } else {
+      console.error("Error while deleting document");
     }
+  };
 
+  const handleSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (isDemoUser) {
+      alert(
+        "Demo users cannot upload wihtout a valid Local or Cloud LLM configured. Please refer the PDF provided in the Demo Chat",
+      );
+      e.target.value = "";
+      return;
+    }
 
     if (!currentSessionID) {
       alert("Select or create a conversation first before uploading a file");
@@ -101,7 +118,14 @@ function Sidebar({
       return;
     }
 
-    const result = await uploadFile(file, currentSessionID, llmMode);
+    const user_email = (user?.email || "").trim().toLowerCase();
+
+    const result = await uploadFile(
+      file,
+      currentSessionID,
+      llmMode,
+      user_email,
+    );
 
     if (result?.success) {
       setSessionFiles((prev) => ({
@@ -114,11 +138,11 @@ function Sidebar({
 
   const handleLLMSelect = (mode) => {
     if (isDemoUser) {
-      alert("Demo Users don't have access to Local LLM")
+      alert("Demo Users don't have access to Local LLM");
       return;
     }
     setLlmMode(mode);
-  }
+  };
 
   return (
     <aside
@@ -130,8 +154,12 @@ function Sidebar({
     >
       <div className="flex flex-col w-full h-[70%] text-zinc-200 p-2 ">
         {/* <button className="cursor-pointer bg-black/30" onClick={() => setCurrentSessionID(null)} >Clear Current Session</button> */}
-        <button type="button" onClick={() => handleLLMSelect(nextMode)} className="border-2 bg-black/25">
-          Mode: {llmMode}
+        <button
+          type="button"
+          onClick={() => handleLLMSelect(nextMode)}
+          className="border-2 bg-black/25"
+        >
+          Mode: {toDisplayMode(llmMode)}
         </button>
         <div className="flex w-full bg-black/30 justify-between items-center my-4 p-1">
           <h5
@@ -231,6 +259,14 @@ function Sidebar({
         )}
       </div>
       <div className="flex flex-col flex-1 w-full h-full bg-black/40 border-t-4 items-center">
+        <div className="flex w-full justify-end p-1 text-2xl text-red-600">
+          <button
+            className="cursor-pointer"
+            onClick={() => handleDocumentDelete()}
+          >
+            X
+          </button>
+        </div>
         <img
           src={FileUpload}
           alt="Upload PDF document"

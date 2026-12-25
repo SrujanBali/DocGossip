@@ -43,7 +43,7 @@ function useSyncUser() {
         } catch (error) {
           setCurrentUser(null);
           setAuthError(error);
-          console.log(authError);
+          // console.log(authError);
           const isMIssingSession =
             error?.error == "login_required" ||
             error?.error == "invalid_grant" ||
