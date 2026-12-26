@@ -26,6 +26,8 @@ function App() {
   }
   return (
     <Routes>
+      <Route path="/chat/:chatID" element={<Chat currentUser={currentUser}/>}  />
+      <Route path="/chat" element={<Chat currentUser={currentUser}/>}  />
       <Route path="/" element={<Chat currentUser={currentUser}/>}  />
     </Routes>
   )

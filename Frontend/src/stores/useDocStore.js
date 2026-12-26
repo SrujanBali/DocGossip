@@ -38,10 +38,19 @@ export const useDocStore = create((set) => ({
   },
 
   deleteFile: async (chatID, user_email) => {
-    const res = await api.delete(`/api/doc_upload/${chatID}`, {
-      data: {user_email: user_email},
-      headers: { "Content-Type": "application/json"}
-    })
+    try {
+      const res = await api.delete(`/api/doc_upload/${chatID}`, {
+        data: {user_email: user_email},
+        headers: { "Content-Type": "application/json"}
+      })
+
+      if (res.data) {
+        return res.data
+      }
+      
+    } catch (error) {
+      console.log("Error while deleting document", error)
+    }
     
   }
 }));

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useChatStore } from "../stores/useChatStore";
 import axios from "axios";
+import { useNavigate } from "react-router";
 
 const base_URL = import.meta.env.VITE_BASE_URL;
 
@@ -16,6 +17,7 @@ function useSyncUser() {
   const [currentUser, setCurrentUser] = useState(null);
   const [userLoading, setUserLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
+  const navigate = useNavigate()
 
   const { fetchChatSessions } = useChatStore();
 

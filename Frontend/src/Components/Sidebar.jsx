@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useNavigate } from "react-router";
 import "../app.css";
 import MoreIcon from "../assets/more_icon.svg";
 import FileUpload from "../assets/file-upload.avif";
@@ -6,6 +7,7 @@ import { useDocStore } from "../stores/useDocStore.js";
 import { useAuth0 } from "@auth0/auth0-react";
 
 function Sidebar({
+  chatID,
   isSessionLoading,
   showSidebar,
   fetchMessages,
@@ -20,6 +22,8 @@ function Sidebar({
   setLlmMode,
 }) {
   const { user } = useAuth0();
+
+  const navigate = useNavigate()
 
   const [openMenuID, setOpenMenuID] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
@@ -63,8 +67,11 @@ function Sidebar({
   }, [openMenuID]);
 
   const handleSessionClick = (session) => {
-    fetchMessages(session.id);
-    setCurrentSessionID(session.id);
+    const nextID = session.id
+    fetchMessages(nextID);
+    console.log(chatID)
+    setCurrentSessionID(nextID);
+    navigate(`/chat/${session.id}`)
     setDocumentName(session?.document);
     setOpenMenuID(null);
   };
@@ -90,11 +97,18 @@ function Sidebar({
   };
 
   const handleDocumentDelete = async () => {
-    if (!currentSessionID) return;
-    const res = await deleteFile(currentSessionID);
+    if (!chatID) return;
+    const key = chatID
+    const res = await deleteFile(chatID);
+    console.log(res)
     if (res?.success) {
-      activeFileName=null
-      setDocumentName=""
+      setSessionFiles((prev) => {
+        const next = {...prev}
+        delete next[key]
+        delete next[Number(key)]
+        return next;
+      })
+      setDocumentName(null)
     } else {
       console.error("Error while deleting document");
     }
@@ -184,7 +198,7 @@ function Sidebar({
                 return (
                   <div
                     key={session.id || index}
-                    className={`menu-container relative flex group hover:bg-amber-50 p-1 hover:text-black rounded-2xl pl-3 cursor-pointer transition-all duration-300 ease-in ${currentSessionID === session.id ? "bg-white/15" : ""} ${showSidebar ? "" : " -translate-x-50"}`}
+                    className={`menu-container relative flex group hover:bg-amber-50 p-1 hover:text-black rounded-2xl pl-3 cursor-pointer transition-all duration-300 ease-in ${currentSessionID == session.id ? "bg-white/15" : ""} ${showSidebar ? "" : " -translate-x-50"}`}
                   >
                     <button
                       className={`w-full flex justify-start text-lg cursor-pointer`}

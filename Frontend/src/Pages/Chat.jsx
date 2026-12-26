@@ -4,10 +4,13 @@ import Navbar from "../Components/Navbar.jsx";
 import Sidebar from "../Components/Sidebar.jsx";
 import ChatScreen from "../Components/ChatScreen.jsx";
 import { useChatStore } from "../stores/useChatStore.js";
+import { useParams } from "react-router";
 
 function Chat({ currentUser }) {
+  const { chatID } = useParams();
   const [showSidebar, setShowSidebar] = useState(true);
-  const [llmMode, setLlmMode] = useState("Cloud");
+  const [llmMode, setLlmMode] = useState("local");
+  const activeSession = chatID ?? null
   const {
     messages,
     isSessionLoading,
@@ -28,6 +31,15 @@ function Chat({ currentUser }) {
     fetchChatSessions();
   }, [fetchChatSessions]);
 
+  useEffect(() => {
+    if (!activeSession) {
+      setCurrentSessionID(null)
+      return
+    }
+    setCurrentSessionID(activeSession)
+    fetchMessages(activeSession)
+  }, [activeSession])
+
   return (
     <div className="flex w-screen h-screen bg-[#f4f1ea] overflow-hidden">
       <Navbar
@@ -36,6 +48,7 @@ function Chat({ currentUser }) {
       />
       <div className="flex w-full h-full pt-16">
         <Sidebar
+        chatID={chatID}
           isSessionLoading={isSessionLoading}
           showSidebar={showSidebar}
           fetchMessages={fetchMessages}
